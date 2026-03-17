@@ -71,3 +71,26 @@ golangci-lint run --no-config --disable-all \
 - The `bootstrap.sh` script tries to install Mage to `/usr/local/bin` which may need `sudo`. Install to `~/.local/bin` instead using `GOBIN=~/.local/bin go install github.com/magefile/mage@latest`.
 - After `mage start`, wait a few seconds for all services to register with etcd before making API calls.
 - The `config/minio.yml` has `externalAddress: http://external_ip:10005` — for local dev, file uploads via external URL won't work unless this is updated to `http://localhost:10005`.
+
+### Go2 Robot Dog Simulation (go2_simulation/)
+
+A Docker-based simulation environment for the Unitree Go2 robot dog is available under `go2_simulation/`.
+
+**Version stack:** Ubuntu 22.04 + ROS2 Humble + Gazebo Classic 11 + Nav2 + CHAMP quadruped controller
+
+**Quick start:**
+```bash
+cd go2_simulation
+docker compose build     # ~6 min first build
+docker compose up -d     # start container
+# Launch Gazebo headless:
+docker exec -d go2_simulation bash -c "source /opt/ros/humble/setup.bash && source /ros2_ws/install/setup.bash && export GAZEBO_MODEL_PATH=/ros2_ws/src/go2_nav2_ros2/aws-robomaker-small-warehouse-world/models:\$GAZEBO_MODEL_PATH && ros2 launch champ_config gazebo.launch.py use_sim_time:=true gui:=false"
+# Launch Nav2 (after Gazebo is up):
+docker exec -d go2_simulation bash -c "source /opt/ros/humble/setup.bash && source /ros2_ws/install/setup.bash && ros2 launch champ_config navigate.launch.py sim:=true rviz:=false"
+# Send navigation goal:
+docker exec go2_simulation bash -c "source /opt/ros/humble/setup.bash && source /ros2_ws/install/setup.bash && ros2 action send_goal /navigate_to_pose nav2_msgs/action/NavigateToPose '{pose: {header: {frame_id: \"map\"}, pose: {position: {x: 2.0, y: 1.0}, orientation: {w: 1.0}}}}'"
+```
+
+**Key ROS2 topics:** `/cmd_vel` (velocity), `/scan` (lidar), `/odom` (odometry), `/tf`, `/imu/data`, `/joint_states`
+
+**Sim-to-real:** The Nav2 config and launch files transfer directly to a real Go2 by replacing Gazebo with `unitree_ros2` CycloneDDS bridge. See `go2_simulation/README.md` for details.
