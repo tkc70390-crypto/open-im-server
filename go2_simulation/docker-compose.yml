@@ -1,0 +1,21 @@
+services:
+  go2-sim:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: go2_simulation
+    environment:
+      - ROS_DISTRO=humble
+      - RMW_IMPLEMENTATION=rmw_cyclonedds_cpp
+      - DISPLAY=:1
+      - QT_X11_NO_MITSHM=1
+      - GAZEBO_MODEL_PATH=/ros2_ws/src/go2_nav2_ros2/aws-robomaker-small-warehouse-world/models
+    volumes:
+      - ./workspace_overlay:/ros2_ws/overlay_src
+      - /tmp/.X11-unix:/tmp/.X11-unix:rw
+      - /home/ubuntu/.Xauthority:/root/.Xauthority:ro
+    network_mode: host
+    privileged: true
+    stdin_open: true
+    tty: true
+    command: bash
